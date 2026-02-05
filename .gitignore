@@ -1,0 +1,8 @@
+implementation_report.md
+project_context.md
+system_state.md
+check.py
+venv/
+results/
+uploads/
+weights/
