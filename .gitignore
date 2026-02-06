@@ -2,6 +2,7 @@ implementation_report.md
 project_context.md
 system_state.md
 check.py
+_pycache_
 venv/
 results/
 uploads/
