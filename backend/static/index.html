@@ -1,116 +1,125 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Video Forensic Verification System</title>
   <link rel="stylesheet" href="/static/style.css">
-  
+
 </head>
 
 <body>
-<div class="dashboard-container">
+  <div class="dashboard-container">
 
-  <!-- HEADER -->
-  <div class="header">
-    <h1 class="header-title" id="dashboard-title">
-      Multimodal Video Forensic Verification System
-    </h1>
-    <p class="header-subtitle">
-      Advanced AI-Powered Content Moderation & Deepfake Detection Platform
-    </p>
-  </div>
-
-  <div class="content-wrapper">
-
-    <!-- UPLOAD -->
-    <div class="upload-card">
-      <input type="file" id="videoInput" accept="video/*" hidden>
-
-      <div class="upload-area">
-        <div class="upload-icon">📹</div>
-        <p class="upload-text">
-          Drag and drop video file or click to browse
-        </p>
-        <button class="upload-button" onclick="startAnalysis()">
-          Upload Video for Analysis
-        </button>
-      </div>
+    <!-- HEADER -->
+    <div class="header">
+      <h1 class="header-title" id="dashboard-title">
+        Multimodal Video Forensic Verification System
+      </h1>
+      <p class="header-subtitle">
+        Advanced AI-Powered Content Moderation & Deepfake Detection Platform
+      </p>
     </div>
 
-    <!-- TIMELINE -->
-    <div class="timeline-card" id="timeline-card" style="display:none;">
-      <h2 class="timeline-title">Processing Status</h2>
+    <div class="content-wrapper">
 
-      <div class="timeline">
-        <div class="timeline-progress" id="timeline-progress"></div>
+      <!-- UPLOAD -->
+      <div class="upload-card">
+        <input type="file" id="videoInput" accept="video/*" hidden>
 
-        <div class="timeline-step completed" id="step-1">
-          <div class="timeline-dot">✓</div>
-          <div class="timeline-label">Video Uploaded</div>
-        </div>
-
-        <div class="timeline-step" id="step-2">
-          <div class="timeline-dot">2</div>
-          <div class="timeline-label">Visual Deepfake Analysis</div>
-        </div>
-
-        <div class="timeline-step" id="step-3">
-          <div class="timeline-dot">3</div>
-          <div class="timeline-label">Audio Transcription</div>
-        </div>
-
-        <div class="timeline-step" id="step-4">
-          <div class="timeline-dot">4</div>
-          <div class="timeline-label">Claim Verification</div>
-        </div>
-
-        <div class="timeline-step" id="step-5">
-          <div class="timeline-dot">5</div>
-          <div class="timeline-label">Final Verdict</div>
+        <div class="upload-area">
+          <div class="upload-icon">📹</div>
+          <p class="upload-text">
+            Drag and drop video file or click to browse
+          </p>
+          <button class="upload-button" onclick="startAnalysis()">
+            Upload Video for Analysis
+          </button>
         </div>
       </div>
-    </div>
 
-    <!-- FINAL VERDICT -->
-    <div class="final-verdict-card" id="final-verdict" style="display:none;">
-      <h2 class="final-verdict-title">Final Verdict</h2>
-      <div class="final-verdict-badge" id="verdict-badge"></div>
-      <p class="final-verdict-description" id="final-description"></p>
-    </div>
+      <!-- TIMELINE -->
+      <div class="timeline-card" id="timeline-card" style="display:none;">
+        <h2 class="timeline-title">Processing Status</h2>
 
-    <!-- RESULTS -->
-    <div class="results-grid" id="results-grid" style="display:none;">
+        <div class="timeline">
+          <div class="timeline-progress" id="timeline-progress"></div>
 
-      <!-- VISUAL -->
-      <div class="result-card">
-        <h3 class="result-card-title">Visual Deepfake Analysis</h3>
-
-        <div class="confidence-meter">
-          <div class="confidence-label">
-            <span>Authenticity Confidence</span>
-            <span id="confidence-value">0%</span>
+          <div class="timeline-step completed" id="step-1">
+            <div class="timeline-dot">✓</div>
+            <div class="timeline-label">Video Uploaded</div>
           </div>
-          <div class="confidence-bar">
-            <div class="confidence-fill" id="confidence-fill"></div>
+
+          <div class="timeline-step" id="step-2">
+            <div class="timeline-dot">2</div>
+            <div class="timeline-label">Visual Deepfake Analysis</div>
+          </div>
+
+          <div class="timeline-step" id="step-3">
+            <div class="timeline-dot">3</div>
+            <div class="timeline-label">Audio Transcription</div>
+          </div>
+
+          <div class="timeline-step" id="step-4">
+            <div class="timeline-dot">4</div>
+            <div class="timeline-label">Claim Verification</div>
+          </div>
+
+          <div class="timeline-step" id="step-5">
+            <div class="timeline-dot">5</div>
+            <div class="timeline-label">Final Verdict</div>
           </div>
         </div>
-
-        <p id="visual-verdict-text" style="margin-top:16px;"></p>
       </div>
 
-      <!-- CLAIMS -->
-      <div class="result-card">
-        <h3 class="result-card-title">Claim Verification</h3>
-        <div id="claims-container"></div>
+      <!-- FINAL VERDICT -->
+      <div class="final-verdict-card" id="final-verdict" style="display:none;">
+        <h2 class="final-verdict-title">Video Integrity Report</h2>
+
+        <div class="integrity-score-container" style="text-align: center; margin: 20px 0;">
+          <div style="font-size: 1.2em; color: #888;">Overall Trust Score</div>
+          <div id="trust-score-value" style="font-size: 3em; font-weight: bold; color: #4CAF50;">0%</div>
+        </div>
+
+        <div class="final-verdict-badge" id="verdict-badge"></div>
+        <p class="final-verdict-description" id="final-description"
+          style="font-size: 1.1em; text-align: center; margin-top: 15px;"></p>
+      </div>
+
+      <!-- RESULTS -->
+      <div class="results-grid" id="results-grid" style="display:none;">
+
+        <!-- VISUAL -->
+        <div class="result-card">
+          <h3 class="result-card-title">Visual Deepfake Analysis</h3>
+
+          <div class="confidence-meter">
+            <div class="confidence-label">
+              <span>Authenticity Confidence</span>
+              <span id="confidence-value">0%</span>
+            </div>
+            <div class="confidence-bar">
+              <div class="confidence-fill" id="confidence-fill"></div>
+            </div>
+          </div>
+
+          <p id="visual-verdict-text" style="margin-top:16px; font-weight: bold;"></p>
+        </div>
+
+        <!-- CLAIMS -->
+        <div class="result-card">
+          <h3 class="result-card-title">Claim Verification</h3>
+          <div id="claims-container"></div>
+        </div>
+
       </div>
 
     </div>
-
   </div>
-</div>
 
-<script src="/static/script.js"></script>
+  <script src="/static/script.js"></script>
 
 </body>
+
 </html>

@@ -7,7 +7,7 @@ class Reporter:
     def __init__(self):
         pass
 
-    def generate_reports(self, video_path: str, deepfake_info: Dict[str,Any], factual_results: List[Dict[str,Any]], outdir: str, timestamp: str = None) -> Dict[str,Any]:
+    def generate_reports(self, video_path: str, video_integrity: Dict[str,Any], deepfake_info: Dict[str,Any], factual_results: List[Dict[str,Any]], outdir: str, timestamp: str = None) -> Dict[str,Any]:
         os.makedirs(outdir, exist_ok=True)
         txt_path = os.path.join(outdir, "forensic_report.txt")
         json_path = os.path.join(outdir, "forensic_report.json")
@@ -19,6 +19,11 @@ class Reporter:
         lines.append("=== LLM-Assisted Forensic Explanation Report ===")
         lines.append(f"Video file: {video_path}")
         lines.append(f"Timestamp: {ts} (UTC)")
+        lines.append("")
+        lines.append("=== Video Integrity Report ===")
+        lines.append(f"- primary_verdict: {video_integrity.get('primary_verdict')}")
+        lines.append(f"- trust_score: {video_integrity.get('trust_score_percent')}%")
+        lines.append(f"- summary: {video_integrity.get('short_summary')}")
         lines.append("")
         lines.append("=== Visual Deepfake Analysis ===")
         lines.append(f"- avg_fake_score: {deepfake_info.get('avg_score'):.4f}")
@@ -40,6 +45,7 @@ class Reporter:
         final_struct = {
             "video": video_path,
             "timestamp": ts,
+            "video_integrity_report": video_integrity,
             "deepfake_analysis": deepfake_info,
             "semantic_verification": factual_results
         }

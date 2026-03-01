@@ -15,8 +15,13 @@ from PIL import Image
 from torchvision import transforms
 from tqdm import tqdm
 import whisper
-import timm
 from facenet_pytorch import MTCNN
+
+# Import our patched FaceForensics Xception Network
+from core.models.network.models import model_selection
+
+# Disable GradCAM since we are moving away from compatible CNN overlays
+GRAD_CAM_AVAILABLE = False
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -41,25 +46,55 @@ class VisualModel:
             select_largest=True
         )
 
-        # Load EfficientNet-B4 backbone for deepfake detection
-        print("[INFO] Loading EfficientNet-B4 for deepfake detection")
-        self.model = timm.create_model(
-            'tf_efficientnet_b4_ns',  # NoisyStudent pretrained
-            pretrained=True,
-            num_classes=1  # Binary classification: Real vs Fake
-        ).to(DEVICE)
+        print("[INFO] Loading FaceForensics XceptionNet Deepfake Detector")
+        self.weights_path = os.path.join("core", "models", "weights", "xception_ffpp.pth")
         
+        # Load Xception Network Skeleton
+        self.model, *_ = model_selection("xception", num_out_classes=2, dropout=0.5)
+        
+        if os.path.exists(self.weights_path):
+            print(f"[INFO] Found local Xception weights at {self.weights_path}")
+            try:
+                state_dict = torch.load(self.weights_path, map_location=DEVICE, weights_only=False)
+                # handle if state_dict has nested keys (like some Kaggle versions)
+                if 'state_dict' in state_dict:
+                    state_dict = state_dict['state_dict']
+                    
+                # Map keys and handle classifier size mismatches
+                corrected_dict = {}
+                for k, v in state_dict.items():
+                    # The pretrained models usually don't have 'model.' prefix,
+                    # but our TransferModel skeleton expects 'model.' prefix on all base layers
+                    if not k.startswith("model."):
+                        new_k = "model." + k
+                    else:
+                        new_k = k
+                        
+                    # Skip the final fully connected layer if it's the 1000-class ImageNet head
+                    # Since our model requires 2 classes (num_out_classes=2)
+                    if "fc." in k or "last_linear." in k:
+                        if v.shape[0] != 2:
+                            print(f"[WARN] Skipping classification head '{k}' due to class count mismatch ({v.shape[0]} vs 2).")
+                            continue
+                    
+                    corrected_dict[new_k] = v
+                
+                self.model.load_state_dict(corrected_dict, strict=False)
+                print("[INFO] Successfully injected Xception weights.")
+            except Exception as e:
+                print(f"[ERROR] Failed to load Xception weights: {e}")
+        else:
+            print(f"[ERROR] Missing Xception weights at {self.weights_path}!")
+            print("[ERROR] Please download a FaceForensics++ trained Xception checkpoint from Kaggle and place it there.")
+
+        self.model = self.model.to(DEVICE)
         self.model.eval()
 
-        # Image preprocessing for EfficientNet-B4
+        # Transformation for XceptionNet (Input: 299x299, RGB normalized -1 to 1)
         self.transform = transforms.Compose([
-            transforms.Resize((380, 380)),  # EfficientNet-B4 optimal size
-            transforms.CenterCrop(380),
+            transforms.Resize((299, 299)),
             transforms.ToTensor(),
-            transforms.Normalize(
-                mean=[0.485, 0.456, 0.406],
-                std=[0.229, 0.224, 0.225]
-            )
+            transforms.Normalize([0.5]*3, [0.5]*3)
         ])
 
         # Fallback Haar Cascade if MTCNN fails
@@ -178,13 +213,14 @@ class VisualModel:
     # --------------------------------------------------
     # Deepfake Detection (REAL implementation)
     # --------------------------------------------------
-    def predict_deepfake_sim(self, frame_paths: List[str]) -> Tuple[List[float], float]:
+    def predict_deepfake_sim(self, frame_paths: List[str], frames_dir: str = None) -> Tuple[List[float], float, List[str]]:
         """
         Real deepfake detection using EfficientNet-B4.
-        Returns: (per-frame probabilities, final aggregated score)
+        Returns: (per-frame probabilities, final aggregated score, saved_gradcam_paths)
         """
         probs = []
         temporal_features = []
+        valid_frames = []
 
         for fp in tqdm(frame_paths, desc="Deepfake detection"):
             frame = cv2.imread(fp)
@@ -199,22 +235,24 @@ class VisualModel:
             face_rgb = cv2.cvtColor(face, cv2.COLOR_BGR2RGB)
             img = Image.fromarray(face_rgb)
             
-            # Apply transforms
-            tensor = self.transform(img).unsqueeze(0).to(DEVICE)
-
-            # Predict
+            # Predict using XceptionNet
+            input_tensor = self.transform(img).unsqueeze(0).to(DEVICE)
+            
             with torch.no_grad():
-                logit = self.model(tensor)
-                prob = torch.sigmoid(logit).item()
+                logits = self.model(input_tensor)
+                # FaceForensics index 1 corresponds to "Fake" 
+                probs_tensor = torch.softmax(logits, dim=1)
+                prob = probs_tensor[0, 1].item()
 
             probs.append(float(prob))
+            valid_frames.append(fp)
             
-            # Store for temporal analysis
-            temporal_features.append(logit.cpu().numpy().flatten())
+            # Use logits for temporal analysis proxy
+            temporal_features.append(logits.cpu().numpy().flatten())
 
         if not probs:
             print("[WARN] No faces detected in any frame!")
-            return [], 0.0
+            return [], 0.0, []
 
         # Calculate basic statistics
         probs_array = np.array(probs)
@@ -246,7 +284,20 @@ class VisualModel:
         print(f"[INFO] Detection stats: mean={mean_prob:.3f}, median={median_prob:.3f}, std={std_prob:.3f}, temporal={temporal_score:.3f}")
         print(f"[INFO] Final aggregated score: {final_score:.4f}")
 
-        return probs, final_score
+        # Feature dropped due to Vision Transformer (ViT) incompatibility with spatial Grad-CAM hooks
+        # --- Grad-CAM Logic ---
+        saved_cams = []
+        
+        # Memory Cleanup for RTX 3050 (4GB VRAM limit)
+        self.cleanup()
+
+        return probs, final_score, saved_cams
+
+    def cleanup(self):
+        """Explicitly clear CUDA cache to prevent OOM errors before NLI loading."""
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+            print("[INFO] Visual model memory cleaned up (cuda.empty_cache).")
 
     def _compute_temporal_consistency(self, features: List[np.ndarray]) -> float:
         """

@@ -2,8 +2,24 @@ implementation_report.md
 project_context.md
 system_state.md
 check.py
-_pycache_
+# Python caches
+__pycache__/
+*.pyc
+
+# Environments
 venv/
+env/
+
+# Project Directories & Data
 results/
 uploads/
-weights/
+core/models/weights/
+
+# Model Weights
+*.pth
+*.bin
+*.h5
+
+# Test Scripts
+test_*.py
+*results*.json

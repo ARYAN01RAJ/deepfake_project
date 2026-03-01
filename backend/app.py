@@ -25,8 +25,11 @@ app.add_middleware(
 # -----------------------
 BASE_DIR = os.path.dirname(__file__)
 STATIC_DIR = os.path.join(BASE_DIR, "static")
+RESULTS_DIR = os.path.join(BASE_DIR, "..", "results")
+os.makedirs(RESULTS_DIR, exist_ok=True)
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.mount("/results", StaticFiles(directory=RESULTS_DIR), name="results")
 
 
 @app.get("/")

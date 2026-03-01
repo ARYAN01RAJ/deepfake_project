@@ -21,7 +21,7 @@ document.getElementById("videoInput").addEventListener("change", async () => {
 
   const data = await response.json();
   updateTimeline(5);
-  renderResults(data.result);
+  renderResults(data.result, data.video_id);
 });
 
 function updateTimeline(step) {
@@ -36,19 +36,29 @@ function updateTimeline(step) {
   }
 }
 
-function renderResults(result) {
+function renderResults(result, videoId) {
   document.getElementById("final-verdict").style.display = "block";
   document.getElementById("results-grid").style.display = "grid";
 
+  // --- UNIFIED INTEGRITY REPORT ---
+  const integrity = result.video_integrity_report;
+
+  const scoreEl = document.getElementById("trust-score-value");
+  scoreEl.innerText = integrity.trust_score_percent + "%";
+
+  if (integrity.trust_score_percent >= 70) scoreEl.style.color = "#4CAF50";
+  else if (integrity.trust_score_percent >= 40) scoreEl.style.color = "#FF9800";
+  else scoreEl.style.color = "#F44336";
+
+  document.getElementById("verdict-badge").innerText = integrity.primary_verdict;
+  document.getElementById("final-description").innerText = integrity.short_summary;
+
   const authenticity = (100 - result.deepfake_analysis.avg_score * 100).toFixed(1);
-  document.getElementById("confidence-value").innerText = authenticity + "%";
+  document.getElementById("confidence-value").innerText = authenticity + "% Authentic";
   document.getElementById("confidence-fill").style.width = authenticity + "%";
-  document.getElementById("visual-verdict-text").innerText =
-    result.deepfake_analysis.verdict;
+  document.getElementById("visual-verdict-text").innerText = `Model Verdict: ${result.deepfake_analysis.verdict}`;
 
-  document.getElementById("verdict-badge").innerText =
-    result.deepfake_analysis.verdict;
-
+  // --- FACTUAL CLAIMS ---
   const container = document.getElementById("claims-container");
   container.innerHTML = "";
 
@@ -57,8 +67,8 @@ function renderResults(result) {
     div.className = "claim-item";
     div.innerHTML = `
       <p><strong>${c.claim}</strong></p>
-      <p>Verdict: ${c.verdict} (confidence: ${c.confidence})</p>
-      <a href="${c.supporting_source.url}" target="_blank">Evidence</a>
+      <p>Verdict: <span style="font-weight:bold; color:${c.verdict === 'TRUE' ? '#4CAF50' : c.verdict === 'UNVERIFIED' ? '#FF9800' : '#F44336'}">${c.verdict}</span> (Confidence: ${c.confidence})</p>
+      ${c.supporting_source && c.supporting_source.url ? `<a href="${c.supporting_source.url}" target="_blank">View Evidence</a>` : ''}
     `;
     container.appendChild(div);
   });

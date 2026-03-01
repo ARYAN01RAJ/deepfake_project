@@ -48,17 +48,78 @@ class Pipeline:
         claims = self.semantic.extract_claims(transcript, max_claims=max_claims)
 
         # 4. Visual detection
-        frame_probs, avg_score = self.visual.predict_deepfake_sim(frame_paths)
+        frame_probs, avg_score, _ = self.visual.predict_deepfake_sim(frame_paths, frames_dir=frames_dir)
         visual_verdict = "Likely DEEPFAKE" if avg_score > 0.6 else ("Likely REAL" if avg_score < 0.5 else "Uncertain")
-        deepfake_info = {"avg_score": round(float(avg_score),4), "verdict": visual_verdict, "sampled_scores": frame_probs}
+        deepfake_info = {
+            "avg_score": round(float(avg_score), 4), 
+            "verdict": visual_verdict, 
+            "sampled_scores": frame_probs
+        }
 
         # 5. Retrieval + Semantic verification
         factual_results = self.semantic.verify_claims_factual(claims, retriever=self.retriever)
+
+        # --- UNIFIED VERDICT & TRUST SCORE ENGINE ---
+        total_claims = len(factual_results)
+        true_count = len([c for c in factual_results if c.get("verdict") == "TRUE"])
+        false_count = len([c for c in factual_results if c.get("verdict") == "LIKELY FALSE"])
+        unverified_count = len([c for c in factual_results if c.get("verdict") == "UNVERIFIED"])
+
+        if total_claims == 0:
+            claims_predominant = "UNKNOWN"
+            claim_credibility = 0.5 # Neutral
+        else:
+            claim_credibility = (true_count * 1.0 + unverified_count * 0.5 + false_count * 0.0) / total_claims
+            if false_count > true_count and false_count >= unverified_count:
+                claims_predominant = "FALSE"
+            elif true_count > false_count and true_count >= unverified_count:
+                claims_predominant = "TRUE"
+            elif unverified_count > true_count and unverified_count > false_count:
+                claims_predominant = "UNVERIFIED"
+            else:
+                claims_predominant = "MIXED"
+
+        # Logic Matrix
+        is_visual_fake = (avg_score > 0.6)
+        is_claims_false = (claims_predominant == "FALSE")
+        
+        if not is_visual_fake and not is_claims_false:
+            if claims_predominant == "MIXED":
+                primary_verdict = "AUTHENTIC (With Mixed Claims)"
+            else:
+                primary_verdict = "AUTHENTIC"
+            short_summary = "The video appears visually authentic, and the spoken claims are either true, unverified, or non-existent."
+        elif not is_visual_fake and is_claims_false:
+            primary_verdict = "MANIPULATED (Out of Context / Cheap Fake)"
+            short_summary = "The video footage appears real, but the spoken claims are predominantly false. This suggests real footage is being used to spread misinformation."
+        elif is_visual_fake and not is_claims_false:
+            primary_verdict = "MANIPULATED (Deepfake Person)"
+            short_summary = "The person's face in the video appears to be a deepfake, although the factual claims spoken were not demonstrably false."
+        else: # is_visual_fake and is_claims_false
+            primary_verdict = "FULLY SYNTHETIC / HIGHLY DECEPTIVE"
+            short_summary = "Both the visual footage and the spoken claims are highly suspicious. This is likely a fully synthetic deepfake spreading misinformation."
+            
+        # Trust Score calculation
+        trust_score_pct = (0.5 * (1.0 - avg_score) + 0.5 * claim_credibility) * 100.0
+        trust_score_pct = round(max(0.0, min(100.0, trust_score_pct)), 1)
+        
+        video_integrity_report = {
+            "primary_verdict": primary_verdict,
+            "trust_score_percent": trust_score_pct,
+            "short_summary": short_summary,
+            "claim_stats": {
+                "total": total_claims,
+                "true": true_count,
+                "false": false_count,
+                "unverified": unverified_count
+            }
+        }
 
         # 6. Reporting
         now = datetime.utcnow().isoformat()
         final = self.reporter.generate_reports(
             video_path=video_path,
+            video_integrity=video_integrity_report,
             deepfake_info=deepfake_info,
             factual_results=factual_results,
             outdir=outdir,

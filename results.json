@@ -1,0 +1,5 @@
+{
+    "Real Face (Portrait)": "Deepfake Probability: 0.8444",
+    "Real Cinematic (Nature/Person)": "Deepfake Probability: 0.5915",
+    "AI Generated Face (GAN)": "Deepfake Probability: 0.6697"
+}
