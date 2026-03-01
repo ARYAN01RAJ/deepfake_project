@@ -2,7 +2,6 @@ implementation_report.md
 project_context.md
 system_state.md
 check.py
-# Python caches
 __pycache__/
 *.pyc
 
