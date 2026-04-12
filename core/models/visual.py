@@ -210,9 +210,7 @@ class VisualModel:
             face = self._extract_face_haar(frame)
         return face
 
-    # --------------------------------------------------
-    # Deepfake Detection (REAL implementation)
-    # --------------------------------------------------
+  
     def predict_deepfake_sim(self, frame_paths: List[str], frames_dir: str = None) -> Tuple[List[float], float, List[str]]:
         """
         Real deepfake detection using EfficientNet-B4.

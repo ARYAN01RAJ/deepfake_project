@@ -1,7 +1,6 @@
-# Multimodal Deepfake and Misinformation Detection in Videos Using LLMs
+# Multimodal Deepfake and Misinformation Detection Using XceptionNet, Whisper, and LLMs
 
-niche wala line important hai project ke liye
-"This work focuses on the design and explainability of a multimodal forensic pipeline rather than training state-of-the-art detectors. All models are modular and replaceable."
+> **Note:** "This work focuses on the design and explainability of a multimodal forensic pipeline rather than training state-of-the-art detectors. All models are modular and replaceable."
 
 This project presents a **multimodal AI-based forensic system** for detecting **deepfakes and misinformation in video content**.
 It integrates **computer vision**, **speech processing**, and **large language models (LLMs)** into an explainable and modular pipeline, deployed using a **FastAPI backend** and a **web-based frontend dashboard**.
@@ -49,7 +48,8 @@ The system follows a **three-tier architecture**:
 * `core/` – Core AI pipeline (visual, audio, semantic modules)
 * `uploads/` – Temporary storage for uploaded videos
 * `results/` – Generated analysis outputs (JSON reports)
-* `eval/` – Evaluation scripts for model assessment
+* `test_eval/` – Local testing images and datasets
+* `umm_model/` – Cached model weights (e.g. HuggingFace standard checkpoints)
 
 deepfake_project/
 │

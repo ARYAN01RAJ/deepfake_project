@@ -12,12 +12,13 @@ env/
 # Project Directories & Data
 results/
 uploads/
-core/models/weights/
+test_eval/
 
 # Model Weights
-*.pth
 *.bin
 *.h5
+umm_model/
+core/models/weights/
 
 # Test Scripts
 test_*.py
