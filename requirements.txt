@@ -18,3 +18,4 @@ scikit-learn
 pandas
 timm
 facenet-pytorch
+pretrainedmodels

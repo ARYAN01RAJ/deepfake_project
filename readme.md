@@ -101,7 +101,13 @@ deepfake_project/
 
 ## ⚙️ Installation
 
-### 1. Create Virtual Environment
+### 1. Install System Dependencies (FFmpeg)
+Before installing Python packages, you must install **FFmpeg**, which is required by `openai-whisper` for audio extraction:
+* **Windows:** `winget install ffmpeg` (or install manually and ensure it's on your PATH)
+* **Mac/Homebrew:** `brew install ffmpeg`
+* **Linux (Debian/Ubuntu):** `sudo apt update && sudo apt install ffmpeg`
+
+### 2. Create Virtual Environment
 
 ```bash
 python -m venv venv

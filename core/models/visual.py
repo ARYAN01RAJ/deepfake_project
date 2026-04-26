@@ -76,6 +76,10 @@ class VisualModel:
                         if v.shape[0] != 2:
                             print(f"[WARN] Skipping classification head '{k}' due to class count mismatch ({v.shape[0]} vs 2).")
                             continue
+                            
+                    # Fix missing spatial dimensions for Conv2d pointwise layers if checkpoint saved them as Linear [out, in]
+                    if v.dim() == 2 and ("pointwise.weight" in new_k or "conv" in new_k):
+                        v = v.unsqueeze(-1).unsqueeze(-1)
                     
                     corrected_dict[new_k] = v
                 
